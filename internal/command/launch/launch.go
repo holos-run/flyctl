@@ -66,7 +66,7 @@ func (state *launchState) Launch(ctx context.Context) (err error) {
 		colorize := io.ColorScheme()
 		fmt.Fprintf(io.Out, "%s\n\n", colorize.Green(fmt.Sprintf("Created app '%s' in organization '%s'", app.Name, org.Slug)))
 		fmt.Fprintf(io.Out, "Admin URL: %s\n", colorize.Purple(fmt.Sprintf("https://fly.io/apps/%s", app.Name)))
-		fmt.Fprintf(io.Out, "Hostname: %s\n", colorize.Purple(fmt.Sprintf("%s.fly.dev", app.Name)))
+		fmt.Fprintf(io.Out, "Hostname: %s\n", colorize.Purple(appconfig.AppHostname(app.Name)))
 
 		if planStep == "create" {
 			return nil

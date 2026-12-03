@@ -14,6 +14,7 @@ import (
 
 	fly "github.com/superfly/fly-go"
 	"github.com/superfly/flyctl/internal/dockerfileurl"
+	"github.com/superfly/flyctl/internal/env"
 	"github.com/superfly/flyctl/internal/flag"
 	"github.com/superfly/flyctl/internal/launchdarkly"
 )
@@ -21,6 +22,13 @@ import (
 const (
 	// DefaultConfigFileName denotes the default application configuration file name.
 	DefaultConfigFileName = "fly.toml"
+
+	// AppDomainEnvKey names the environment variable that sets the domain
+	// under which apps answer, for a platform other than Fly.io.
+	AppDomainEnvKey = "FLY_APP_DOMAIN"
+
+	// DefaultAppDomain is the domain under which apps answer on Fly.io.
+	DefaultAppDomain = "fly.dev"
 )
 
 // Well-known docker compose filenames in order of preference
@@ -383,10 +391,20 @@ func (c *Config) BuildStrategies() []string {
 	return strategies
 }
 
+// AppHostname returns the public hostname of the named app: the app name under
+// the domain FLY_APP_DOMAIN names, or under fly.dev when it is not set.
+func AppHostname(appName string) string {
+	domain := env.First(AppDomainEnvKey)
+	if domain == "" {
+		domain = DefaultAppDomain
+	}
+	return appName + "." + domain
+}
+
 func (c *Config) URL() *url.URL {
 	u := &url.URL{
 		Scheme: "https",
-		Host:   c.AppName + ".fly.dev",
+		Host:   AppHostname(c.AppName),
 		Path:   "/",
 	}
 
