@@ -386,9 +386,9 @@ func (state *launchState) scannerSetAppconfig(ctx context.Context) error {
 	for envName, envVal := range srcInfo.Env {
 		switch envVal {
 		case "APP_FQDN":
-			appConfig.SetEnvVariable(envName, appConfig.AppName+".fly.dev")
+			appConfig.SetEnvVariable(envName, appconfig.AppHostname(appConfig.AppName))
 		case "APP_URL":
-			appConfig.SetEnvVariable(envName, "https://"+appConfig.AppName+".fly.dev")
+			appConfig.SetEnvVariable(envName, "https://"+appconfig.AppHostname(appConfig.AppName))
 		default:
 			appConfig.SetEnvVariable(envName, envVal)
 		}
