@@ -207,7 +207,22 @@ func TestDetermineIPType(t *testing.T) {
 	assert.Equal(t, "dedicated", cfg6.DetermineIPType("public"))
 }
 
+func TestAppHostname(t *testing.T) {
+	t.Setenv(AppDomainEnvKey, "")
+	assert.Equal(t, "test.fly.dev", AppHostname("test"))
+
+	t.Setenv(AppDomainEnvKey, "app.example.test")
+	assert.Equal(t, "test.app.example.test", AppHostname("test"))
+
+	cfg := NewConfig()
+	cfg.AppName = "test"
+	cfg.HTTPService = &HTTPService{InternalPort: 8080}
+	assert.Equal(t, "https://test.app.example.test/", cfg.URL().String())
+}
+
 func TestURL(t *testing.T) {
+	t.Setenv(AppDomainEnvKey, "")
+
 	cfg := NewConfig()
 	cfg.AppName = "test"
 	cfg.HTTPService = &HTTPService{InternalPort: 8080}

@@ -83,7 +83,7 @@ func runOpen(ctx context.Context) error {
 func defaultAppURL(appName string) *url.URL {
 	return &url.URL{
 		Scheme: "https",
-		Host:   appName + ".fly.dev",
+		Host:   appconfig.AppHostname(appName),
 		Path:   "/",
 	}
 }
