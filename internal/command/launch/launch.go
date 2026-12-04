@@ -22,6 +22,7 @@ import (
 	"github.com/superfly/flyctl/internal/flag/flagnames"
 	"github.com/superfly/flyctl/internal/flapsutil"
 	"github.com/superfly/flyctl/internal/haikunator"
+	"github.com/superfly/flyctl/internal/holos"
 	"github.com/superfly/flyctl/internal/prompt"
 	"github.com/superfly/flyctl/internal/requestauth"
 	"github.com/superfly/flyctl/internal/tracing"
@@ -55,6 +56,12 @@ func (state *launchState) Launch(ctx context.Context) (err error) {
 
 	planStep := plan.GetPlanStep(ctx)
 	createdAppName := ""
+
+	if noCreateApp(ctx) || (planStep != "" && planStep != "create") {
+		if err := state.keepKindFlags(ctx); err != nil {
+			return err
+		}
+	}
 
 	if !noCreateApp(ctx) && (planStep == "" || planStep == "create") {
 		app, err := state.createApp(ctx)
@@ -514,11 +521,16 @@ func (state *launchState) createApp(ctx context.Context) (*fly.App, error) {
 		return nil, err
 	}
 
+	kind, err := state.chooseKind(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	flapsClient := flapsutil.ClientFromContext(ctx)
-	app, err := flapsClient.CreateApp(requestauth.WithOrganizations(ctx, org.InternalNumericID), flaps.CreateAppRequest{
+	app, err := holos.CreateApp(requestauth.WithOrganizations(ctx, org.InternalNumericID), flapsClient, flaps.CreateAppRequest{
 		Name: state.Plan.AppName,
 		Org:  org.Slug,
-	})
+	}, kind)
 	if flaps.IsNameTakenError(err) && appNameIsDerived(state.PlanSource) {
 		// The name came from the directory, not from the user, and app names
 		// are global: pick a free one instead of failing the launch.
@@ -536,7 +548,7 @@ func (state *launchState) createApp(ctx context.Context) (*fly.App, error) {
 			state.appConfig.AppName = name
 			state.PlanSource.appNameSource = "generated"
 
-			app, err = flapsClient.CreateApp(requestauth.WithOrganizations(ctx, org.InternalNumericID), flaps.CreateAppRequest{Name: name, Org: org.Slug})
+			app, err = holos.CreateApp(requestauth.WithOrganizations(ctx, org.InternalNumericID), flapsClient, flaps.CreateAppRequest{Name: name, Org: org.Slug}, kind)
 		}
 	}
 	if err != nil {

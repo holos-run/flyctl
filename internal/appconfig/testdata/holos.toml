@@ -1,0 +1,14 @@
+app = "pr-12"
+primary_region = "local"
+
+[http_service]
+  internal_port = 8080
+
+[holos]
+  kind = "onyx-preview"
+  root = "onyx-layer-3f9a"
+
+  [holos.params]
+    pr = 12
+    debug = true
+    tier = "large"

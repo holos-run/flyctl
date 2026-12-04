@@ -16,6 +16,7 @@ import (
 	"github.com/superfly/flyctl/internal/flapsutil"
 	"github.com/superfly/flyctl/internal/flyutil"
 	"github.com/superfly/flyctl/internal/haikunator"
+	"github.com/superfly/flyctl/internal/holos"
 	"github.com/superfly/flyctl/internal/prompt"
 	"github.com/superfly/flyctl/internal/render"
 	"github.com/superfly/flyctl/internal/requestauth"
@@ -66,6 +67,7 @@ fetch one with 'fly config save -a <app_name>'.`
 	)
 
 	flag.Add(cmd, flag.JSONOutput())
+	flag.Add(cmd, holos.Flags())
 
 	return cmd
 }
@@ -108,6 +110,11 @@ func RunCreate(ctx context.Context) (err error) {
 		return
 	}
 
+	kind, err := holos.FromFlags(ctx)
+	if err != nil {
+		return err
+	}
+
 	flapsClient := flapsutil.ClientFromContext(ctx)
 	createReq := flaps.CreateAppRequest{
 		Name: name,
@@ -118,7 +125,7 @@ func RunCreate(ctx context.Context) (err error) {
 		createReq.Network = v
 	}
 
-	app, err := flapsClient.CreateApp(requestauth.WithOrganizations(ctx, org.InternalNumericID), createReq)
+	app, err := holos.CreateApp(requestauth.WithOrganizations(ctx, org.InternalNumericID), flapsClient, createReq, kind)
 	if err != nil {
 		return err
 	}

@@ -195,7 +195,7 @@ func (c *Config) marshalTOML() ([]byte, error) {
 		}
 	}
 
-	return b.Bytes(), nil
+	return commentHolos(b.Bytes()), nil
 }
 
 func unmarshalTOML(buf []byte) (*Config, error) {

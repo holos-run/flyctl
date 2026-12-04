@@ -38,6 +38,7 @@ import (
 	"github.com/superfly/flyctl/internal/command/info"
 	"github.com/superfly/flyctl/internal/command/ips"
 	"github.com/superfly/flyctl/internal/command/jobs"
+	"github.com/superfly/flyctl/internal/command/kinds"
 	"github.com/superfly/flyctl/internal/command/launch"
 	"github.com/superfly/flyctl/internal/command/logs"
 	"github.com/superfly/flyctl/internal/command/machine"
@@ -142,6 +143,7 @@ func New() *cobra.Command {
 		group(registry.New(), "upkeep"),
 		group(checks.New(), "upkeep"),
 		group(launch.New(), "deploy"),
+		group(kinds.New(), "deploy"),
 		group(info.New(), "upkeep"),
 		jobs.New(),
 		group(services.New(), "upkeep"),
