@@ -24,6 +24,7 @@ import (
 	"github.com/superfly/flyctl/internal/flag"
 	"github.com/superfly/flyctl/internal/flag/validation"
 	"github.com/superfly/flyctl/internal/flapsutil"
+	"github.com/superfly/flyctl/internal/holos"
 	"github.com/superfly/flyctl/internal/launchdarkly"
 	"github.com/superfly/flyctl/internal/machinelimit"
 	"github.com/superfly/flyctl/internal/metrics"
@@ -380,6 +381,9 @@ func DeployWithConfig(ctx context.Context, appConfig *appconfig.Config, userID i
 	io := iostreams.FromContext(ctx)
 	appName := appconfig.NameFromContext(ctx)
 	flapsClient := flapsutil.ClientFromContext(ctx)
+	if err := holos.EnsureApp(ctx, appConfig, appName); err != nil {
+		return err
+	}
 	app, err := flapsClient.GetApp(ctx, appName)
 	if err != nil {
 		return err

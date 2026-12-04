@@ -26,6 +26,7 @@ import (
 	"github.com/superfly/flyctl/internal/flag/validation"
 	"github.com/superfly/flyctl/internal/flapsutil"
 	"github.com/superfly/flyctl/internal/flyerr"
+	"github.com/superfly/flyctl/internal/holos"
 	"github.com/superfly/flyctl/internal/logger"
 	"github.com/superfly/flyctl/internal/metrics"
 	"github.com/superfly/flyctl/internal/prompt"
@@ -226,6 +227,7 @@ skip those.`
 	}
 
 	flag.Add(cmd, flags...)
+	flag.Add(cmd, holos.Flags())
 
 	cmd.AddCommand(NewPlan())
 

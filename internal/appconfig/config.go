@@ -99,6 +99,9 @@ type Config struct {
 	Statics []Static   `toml:"statics,omitempty" json:"statics,omitempty"`
 	Metrics []*Metrics `toml:"metrics,omitempty" json:"metrics,omitempty"`
 
+	// Holos is the holos-run fork's [holos] section (holos.go).
+	Holos *Holos `toml:"holos,omitempty" json:"holos,omitempty"`
+
 	// MergedFiles is a list of files that have been merged from the app config and flags.
 	MergedFiles []*fly.File `toml:"-" json:"-"`
 
