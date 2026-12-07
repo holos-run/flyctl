@@ -71,6 +71,9 @@ type Kind struct {
 	Default     bool     `json:"default"`
 	Root        bool     `json:"root"`
 	Joins       []string `json:"joins,omitempty"`
+	// Labels are the labels of the kind's AppKind, such as the capability
+	// labels capability.holos.run/sets: "true" the platform puts on it.
+	Labels map[string]string `json:"labels,omitempty"`
 
 	// The rest only GET /v1/kinds/<kind> answers.
 	Record string  `json:"record,omitempty"`
@@ -106,10 +109,23 @@ type Root struct {
 
 // ListKinds returns the platform's ready kinds.
 func ListKinds(ctx context.Context, client flapsutil.FlapsClient) ([]Kind, error) {
+	return SelectKinds(ctx, client, "")
+}
+
+// SelectKinds returns the platform's ready kinds whose labels match
+// selector, a Kubernetes label selector such as capability.holos.run/sets,
+// sent as GET /v1/kinds's selector query parameter; an empty one selects
+// every ready kind. machines-api refuses a selector that does not parse
+// with a 400 whose message names it.
+func SelectKinds(ctx context.Context, client flapsutil.FlapsClient, selector string) ([]Kind, error) {
 	var out struct {
 		Kinds []Kind `json:"kinds"`
 	}
-	if err := send(ctx, client, http.MethodGet, "/kinds", nil, &out); err != nil {
+	path := "/kinds"
+	if selector != "" {
+		path += "?" + url.Values{"selector": {selector}}.Encode()
+	}
+	if err := send(ctx, client, http.MethodGet, path, nil, &out); err != nil {
 		return nil, err
 	}
 	return out.Kinds, nil
