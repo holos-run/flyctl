@@ -15,6 +15,7 @@ import (
 	"github.com/superfly/flyctl/internal/config"
 	"github.com/superfly/flyctl/internal/flapsutil"
 	"github.com/superfly/flyctl/internal/flyutil"
+	"github.com/superfly/flyctl/internal/holos"
 	"github.com/superfly/flyctl/internal/render"
 	"github.com/superfly/flyctl/internal/uiexutil"
 	"github.com/superfly/flyctl/iostreams"
@@ -90,8 +91,10 @@ func RenderMachineStatus(ctx context.Context, app *fly.AppCompact, out io.Writer
 		return machines[i].ID > machines[j].ID
 	})
 
+	set := appSet(ctx, flapsClient, app.Name)
+
 	if jsonOutput {
-		return renderMachineJSONStatus(ctx, app, machines)
+		return renderMachineJSONStatus(ctx, app, machines, set)
 	}
 
 	if app.IsPostgresApp() {
@@ -170,6 +173,7 @@ func RenderMachineStatus(ctx context.Context, app *fly.AppCompact, out io.Writer
 		fields = append(fields, app.Network)
 		headers = append(headers, "Network")
 	}
+	fields, headers = appendSet(fields, headers, set)
 	if err := render.VerticalTable(out, "App", [][]string{fields}, headers...); err != nil {
 		return err
 	}
@@ -231,7 +235,37 @@ func RenderMachineStatus(ctx context.Context, app *fly.AppCompact, out io.Writer
 	return nil
 }
 
-func renderMachineJSONStatus(ctx context.Context, app *fly.AppCompact, machines []*fly.Machine) error {
+// appSet is app's kind and set on a Holos platform, which machines-api adds
+// to GetApp's answer, and nil anywhere else. It only adds to what fly
+// status shows, so a failed read leaves it out.
+func appSet(ctx context.Context, client flapsutil.FlapsClient, app string) *holos.AppSet {
+	if !holos.OnHolosPlatform() {
+		return nil
+	}
+	set, err := holos.GetAppSet(ctx, client, app)
+	if err != nil {
+		return nil
+	}
+	return set
+}
+
+// appendSet adds the Kind, Root and Members lines of set to the App table:
+// Root for a member of a set, Members for a root.
+func appendSet(fields, headers []string, set *holos.AppSet) ([]string, []string) {
+	if set == nil {
+		return fields, headers
+	}
+	fields, headers = append(fields, set.Kind), append(headers, "Kind")
+	if set.Root != "" {
+		fields, headers = append(fields, set.Root), append(headers, "Root")
+	}
+	if set.IsRoot() {
+		fields, headers = append(fields, set.MemberNames()), append(headers, "Members")
+	}
+	return fields, headers
+}
+
+func renderMachineJSONStatus(ctx context.Context, app *fly.AppCompact, machines []*fly.Machine, set *holos.AppSet) error {
 	out := iostreams.FromContext(ctx).Out
 
 	currentRelease, err := uiexutil.LatestRelease(ctx, uiexutil.ClientFromContext(ctx), app.Name)
@@ -268,6 +302,15 @@ func renderMachineJSONStatus(ctx context.Context, app *fly.AppCompact, machines 
 	}
 	if app.Network != "" {
 		status["Network"] = app.Network
+	}
+	if set != nil {
+		status["Kind"] = set.Kind
+		if set.Root != "" {
+			status["Root"] = set.Root
+		}
+		if set.IsRoot() {
+			status["Members"] = *set.Members
+		}
 	}
 
 	return render.JSON(out, status)
