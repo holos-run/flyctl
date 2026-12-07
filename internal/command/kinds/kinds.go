@@ -7,6 +7,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -37,16 +39,28 @@ and, for a kind that joins a set, the root app with --root.`
 func newList() *cobra.Command {
 	const (
 		short = "List the kinds of app the platform makes"
-		long  = short + ". Only the kinds that are ready are listed."
+		long  = short + `. Only the kinds that are ready are listed.
+
+--selector lists only the kinds whose labels match a Kubernetes label
+selector, as kubectl's --selector does: capability.holos.run/sets lists the
+kinds that have the label, capability.holos.run/sleep-wake=true those where
+it has that value, and !capability.holos.run/sets those without it.`
 	)
 	cmd := command.New("list", short, long, runList, command.RequireSession)
 	cmd.Aliases = []string{"ls"}
 	cmd.Args = cobra.NoArgs
 	cmd.Example = `  fly kinds list
   fly kinds list --json`
-	flag.Add(cmd, flag.JSONOutput())
+	flag.Add(cmd, flag.JSONOutput(), flag.String{
+		Name:        selectorFlag,
+		Shorthand:   "l",
+		Description: "List only the kinds whose labels match this label selector, such as capability.holos.run/sets",
+	})
 	return cmd
 }
+
+// selectorFlag is fly kinds list's label selector.
+const selectorFlag = "selector"
 
 func newShow() *cobra.Command {
 	const (
@@ -74,7 +88,7 @@ func notHolos(err error, list bool) error {
 }
 
 func runList(ctx context.Context) error {
-	kinds, err := holos.ListKinds(ctx, flapsutil.ClientFromContext(ctx))
+	kinds, err := holos.SelectKinds(ctx, flapsutil.ClientFromContext(ctx), flag.GetString(ctx, selectorFlag))
 	if err != nil {
 		return notHolos(err, true)
 	}
@@ -93,9 +107,27 @@ func listTable(w io.Writer, kinds []holos.Kind) error {
 		if k.Default {
 			def = "yes"
 		}
-		rows = append(rows, []string{k.Name, def, sets(k), k.Description})
+		rows = append(rows, []string{k.Name, def, sets(k), capabilities(k), k.Description})
 	}
-	return render.Table(w, "", rows, "Name", "Default", "Sets", "Description")
+	return render.Table(w, "", rows, "Name", "Default", "Sets", "Capabilities", "Description")
+}
+
+// capabilityPrefix opens the capability labels the platform puts on a
+// kind, such as capability.holos.run/sets: "true".
+const capabilityPrefix = "capability.holos.run/"
+
+// capabilities names a kind's capabilities compactly, the names of its
+// capability labels that are "true" without their prefix, in order: "sets,
+// sleep-wake". fly kinds show and --json show every label.
+func capabilities(k holos.Kind) string {
+	var names []string
+	for key, value := range k.Labels {
+		if name, ok := strings.CutPrefix(key, capabilityPrefix); ok && value == "true" {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return strings.Join(names, ", ")
 }
 
 // sets says how a kind's records take part in sets.
@@ -130,6 +162,19 @@ func showText(w io.Writer, k *holos.Kind) error {
 	rows := [][]string{{k.Name, k.Description, def, k.Record, orNone(sets(*k))}}
 	if err := render.VerticalTable(w, "Kind", rows, "Name", "Description", "Default", "Record", "Sets"); err != nil {
 		return err
+	}
+
+	if len(k.Labels) == 0 {
+		fmt.Fprintln(w, "Labels: none")
+		fmt.Fprintln(w)
+	} else {
+		labels := make([][]string, 0, len(k.Labels))
+		for _, key := range slices.Sorted(maps.Keys(k.Labels)) {
+			labels = append(labels, []string{key, k.Labels[key]})
+		}
+		if err := render.Table(w, "Labels", labels, "Key", "Value"); err != nil {
+			return err
+		}
 	}
 
 	params := make([][]string, 0, len(k.Params))
