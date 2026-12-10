@@ -153,8 +153,24 @@ func runShow(ctx context.Context) error {
 	return showText(out, k)
 }
 
-// showText writes a kind as fly kinds show shows it.
+// showText writes a kind as fly kinds show shows it. It trims the spaces
+// that end each line: the tables pad every row to their widest value, so a
+// long description would make each short row wrap onto a blank line.
 func showText(w io.Writer, k *holos.Kind) error {
+	var b strings.Builder
+	if err := writeKind(&b, k); err != nil {
+		return err
+	}
+	for line := range strings.Lines(b.String()) {
+		if _, err := fmt.Fprintln(w, strings.TrimRight(line, " \r\n")); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// writeKind writes the tables of showText.
+func writeKind(w io.Writer, k *holos.Kind) error {
 	def := "no"
 	if k.Default {
 		def = "yes"

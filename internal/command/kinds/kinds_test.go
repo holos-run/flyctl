@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/superfly/fly-go/flaps"
@@ -64,6 +65,25 @@ func TestShowText(t *testing.T) {
 	}
 	assert.Contains(t, b.String(), "Parameters: none")
 	assert.Contains(t, b.String(), "Roots it can join: none yet of kind onyx-layer")
+}
+
+// A row padded to the width of a long description wraps onto a blank line in
+// a terminal no wider than the description's row.
+func TestShowTextDoesNotPadLines(t *testing.T) {
+	long := "An Onyx preview that holds no data and joins a persistence layer, from the holos-run/onyx-foss fork's fly.preview.toml: fly launch --kind onyx-preview --root <layer>."
+	var b bytes.Buffer
+	require.NoError(t, showText(&b, &holos.Kind{
+		Name: "onyx-preview", Description: long, Record: "OnyxPreview",
+		Params: []holos.Param{
+			{Name: "pr", Type: "integer", Description: long},
+			{Name: "tier", Type: "string", Description: "Size."},
+		},
+	}))
+	assert.Contains(t, b.String(), long)
+	for line := range strings.Lines(b.String()) {
+		line = strings.TrimSuffix(line, "\n")
+		assert.Equal(t, strings.TrimRight(line, " "), line)
+	}
 }
 
 func TestNotHolos(t *testing.T) {
