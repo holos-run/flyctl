@@ -21,8 +21,9 @@ import (
 const clientSideID string = "6557a71bbffb5f134b84b15c"
 
 // evalURL is the client-side evaluation endpoint; a var so tests can point
-// it at a local server.
-var evalURL = "https://clientsdk.launchdarkly.com/sdk/evalx"
+// it at a local server. The holos-run fork leaves it empty, which turns off
+// all communication with LaunchDarkly: every flag reads as its default.
+var evalURL = ""
 
 // WireGuardTokenModeFlag is the boolean flag that, when on for an
 // organization, makes the agent build that org's WireGuard tunnels through
@@ -188,6 +189,10 @@ type FeatureFlag struct {
 }
 
 func (ldClient *Client) updateFeatureFlags(ctx context.Context) error {
+	if evalURL == "" {
+		return nil
+	}
+
 	_, span := tracing.GetTracer().Start(ctx, "update_feature_flags")
 	defer span.End()
 
