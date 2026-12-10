@@ -153,9 +153,9 @@ func TestKindsCalls(t *testing.T) {
 	assert.Equal(t, []Root{{Name: "onyx-layer-3f9a", Kind: "layer"}}, k.Roots)
 	assert.True(t, k.Params[0].Required)
 
-	_, err = ShowKind(ctx, client, "onyx-previw")
+	_, err = ShowKind(ctx, client, "onyx-ap")
 	assert.True(t, IsNotFound(err))
-	assert.EqualError(t, err, "No kind onyx-previw on this platform; run fly kinds list.")
+	assert.EqualError(t, err, "No kind onyx-ap on this platform; run fly kinds list.")
 }
 
 func TestParseParamsAndMerge(t *testing.T) {

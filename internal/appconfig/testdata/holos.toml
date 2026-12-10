@@ -5,7 +5,7 @@ primary_region = "local"
   internal_port = 8080
 
 [holos]
-  kind = "onyx-preview"
+  kind = "onyx-app"
   root = "onyx-layer-3f9a"
 
   [holos.params]

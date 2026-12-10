@@ -17,7 +17,7 @@ import (
 
 // EnsureApp creates appName from cfg's [holos] section when the app does
 // not exist, for fly deploy, and says so in one line, such as "Creating
-// app pr-12 of kind onyx-preview in set onyx-layer-3f9a". Without a
+// app pr-12 of kind onyx-app in set onyx-layer-3f9a". Without a
 // [holos] kind it does nothing, and fly deploy goes on as upstream's does.
 func EnsureApp(ctx context.Context, cfg *appconfig.Config, appName string) error {
 	if cfg == nil || cfg.Holos.IsZero() || cfg.Holos.Kind == "" || appName == "" {

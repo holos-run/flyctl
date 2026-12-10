@@ -27,7 +27,7 @@ func TestListTable(t *testing.T) {
 	require.NoError(t, listTable(&b, []holos.Kind{
 		{Name: "app", Description: "An app.", Default: true},
 		{Name: "onyx-layer", Root: true, Labels: map[string]string{"capability.holos.run/sets": "true", "provider.holos.run/name": "machinesAPI"}},
-		{Name: "onyx-preview", Joins: []string{"onyx-layer"}, Labels: map[string]string{
+		{Name: "onyx-app", Joins: []string{"onyx-layer"}, Labels: map[string]string{
 			"capability.holos.run/sleep-wake": "true", "capability.holos.run/sets": "true", "capability.holos.run/gpu": "false",
 		}},
 	}))
@@ -42,7 +42,7 @@ func TestShowText(t *testing.T) {
 	two, max := "2", int32(8)
 	var b bytes.Buffer
 	require.NoError(t, showText(&b, &holos.Kind{
-		Name: "onyx-preview", Record: "Preview", Joins: []string{"onyx-layer"},
+		Name: "onyx-app", Record: "Preview", Joins: []string{"onyx-layer"},
 		Params: []holos.Param{
 			{Name: "pr", Type: "integer", Description: "The pull request.", Required: true},
 			{Name: "replicas", Type: "integer", Description: "Workers.", Default: &two},
@@ -51,14 +51,14 @@ func TestShowText(t *testing.T) {
 		Caps:  &holos.Caps{CPUs: 4, MemoryMB: 8192, Machines: 6, Records: &max},
 		Roots: []holos.Root{{Name: "onyx-layer-3f9a", Kind: "onyx-layer"}},
 	}))
-	for _, want := range []string{"onyx-preview", "joins onyx-layer", "required", "default 2", "string (small, large)", "8192", "Roots it can join", "onyx-layer-3f9a"} {
+	for _, want := range []string{"onyx-app", "joins onyx-layer", "required", "default 2", "string (small, large)", "8192", "Roots it can join", "onyx-layer-3f9a"} {
 		assert.Contains(t, b.String(), want)
 	}
 
 	assert.Contains(t, b.String(), "Labels: none")
 
 	b.Reset()
-	require.NoError(t, showText(&b, &holos.Kind{Name: "onyx-preview", Joins: []string{"onyx-layer"},
+	require.NoError(t, showText(&b, &holos.Kind{Name: "onyx-app", Joins: []string{"onyx-layer"},
 		Labels: map[string]string{"capability.holos.run/sets": "true", "provider.holos.run/name": "machinesAPI"}}))
 	for _, want := range []string{"Labels", "capability.holos.run/sets", "true", "provider.holos.run/name", "machinesAPI"} {
 		assert.Contains(t, b.String(), want)
@@ -70,10 +70,10 @@ func TestShowText(t *testing.T) {
 // A row padded to the width of a long description wraps onto a blank line in
 // a terminal no wider than the description's row.
 func TestShowTextDoesNotPadLines(t *testing.T) {
-	long := "An Onyx preview that holds no data and joins a persistence layer, from the holos-run/onyx-foss fork's fly.preview.toml: fly launch --kind onyx-preview --root <layer>."
+	long := "An Onyx preview that holds no data and joins a persistence layer, from the holos-run/onyx-foss fork's fly.preview.toml: fly launch --kind onyx-app --root <layer>."
 	var b bytes.Buffer
 	require.NoError(t, showText(&b, &holos.Kind{
-		Name: "onyx-preview", Description: long, Record: "OnyxPreview",
+		Name: "onyx-app", Description: long, Record: "OnyxPreview",
 		Params: []holos.Param{
 			{Name: "pr", Type: "integer", Description: long},
 			{Name: "tier", Type: "string", Description: "Size."},
@@ -87,8 +87,8 @@ func TestShowTextDoesNotPadLines(t *testing.T) {
 }
 
 func TestNotHolos(t *testing.T) {
-	refusal := &flaps.FlapsError{ResponseStatusCode: http.StatusNotFound, OriginalError: errors.New("No kind onyx-previw on this platform; run fly kinds list.")}
-	assert.EqualError(t, notHolos(refusal, false), "No kind onyx-previw on this platform; run fly kinds list.")
+	refusal := &flaps.FlapsError{ResponseStatusCode: http.StatusNotFound, OriginalError: errors.New("No kind onyx-ap on this platform; run fly kinds list.")}
+	assert.EqualError(t, notHolos(refusal, false), "No kind onyx-ap on this platform; run fly kinds list.")
 	assert.Contains(t, notHolos(refusal, true).Error(), "needs a Holos platform")
 	fly := &flaps.FlapsError{ResponseStatusCode: http.StatusNotFound, OriginalError: errors.New("Not Found")}
 	assert.Contains(t, notHolos(fly, false).Error(), "needs a Holos platform")

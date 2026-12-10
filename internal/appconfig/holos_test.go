@@ -15,7 +15,7 @@ func TestHolosSection(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, cfg.v2UnmarshalError)
 	want := &Holos{
-		Kind:   "onyx-preview",
+		Kind:   "onyx-app",
 		Root:   "onyx-layer-3f9a",
 		Params: map[string]string{"pr": "12", "debug": "true", "tier": "large"},
 	}
@@ -41,7 +41,7 @@ func TestHolosSection(t *testing.T) {
 			text := string(b)
 			i := strings.Index(text, holosComment+"[holos]\n")
 			assert.True(t, i > 0, "the comment is above [holos]:\n%s", text)
-			assert.Contains(t, text, `kind = 'onyx-preview'`)
+			assert.Contains(t, text, `kind = 'onyx-app'`)
 		}
 	}
 }
