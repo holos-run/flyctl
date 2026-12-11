@@ -62,7 +62,7 @@ columns and rows; numbers stay numbers and NULL is null.`
 		usage = "connect <CLUSTER ID>"
 	)
 
-	cmd = command.New(usage, short, long, runConnect, command.RequireSession, requireMacaroonToken)
+	cmd = command.New(usage, short, long, runConnect, command.RequireSession, requireMacaroonToken, refuseWireGuardOnHolos)
 
 	cmd.Example = example
 	cmd.SilenceUsage = true

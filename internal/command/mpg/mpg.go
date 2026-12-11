@@ -376,6 +376,9 @@ func ResolveOrganizationSlug(ctx context.Context, inputSlug string) (string, err
 
 // requireMacaroonToken is a preparer that validates token compatibility for MPG commands.
 func requireMacaroonToken(ctx context.Context) (context.Context, error) {
+	if holosSession() {
+		return ctx, nil
+	}
 	if err := validateMPGTokenCompatibility(ctx); err != nil {
 		return ctx, err
 	}
