@@ -1,3 +1,8 @@
+> [!NOTE]
+> This repository is archived since 2026-12-23. It was the fork of flyctl for the machines API. Use [superfly/flyctl](https://github.com/superfly/flyctl).
+> The Holos API replaces the machines API on the Holos platform. What was
+> released stays available, and nothing here is maintained.
+
 <p align="center">
   <img src="doc/images/fly-cli.png" alt="The Fly CLI" />
 </p>
